@@ -966,110 +966,127 @@ $('closeFinal').addEventListener('click', () => {
 /* ---------- Labirin klasik: START atas, FINISH bawah; alternatif word search ---------- */
 const mcv = $('mazeCv');
 if (mcv) {
-  // V15 original maze topology stored here so local HTML/text edits are not overwritten.
-  const M = {"c":11,"r":10,"w":[-1,-1,13,3,-1,-1,-1,13,3,-1,-1,-1,13,1,4,3,-1,13,1,4,3,-1,13,5,6,9,6,13,1,6,11,12,3,13,1,5,6,9,5,6,9,6,9,6,-1,12,3,13,4,3,9,2,9,6,-1,-1,13,2,9,5,6,10,12,4,7,-1,-1,-1,12,6,9,7,10,9,7,-1,-1,-1,-1,-1,13,2,9,4,6,-1,-1,-1,-1,-1,-1,-1,12,0,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,14,-1,-1,-1,-1,-1],"s":[0,2],"g":[5,9],"entry":[0.123,2.5],"exit":[5.5,9.831]}, ctx = mcv.getContext('2d');
-  const CS = Math.floor(Math.min((mcv.width - 74) / M.c, (mcv.height - 72) / M.r));
-  const ox = (mcv.width - CS * M.c) / 2, oy = (mcv.height - CS * M.r) / 2;
-  const W = (c, r) => (c < 0 || r < 0 || c >= M.c || r >= M.r) ? -1 : M.w[r * M.c + c];
-  let path = [M.s.slice()], hasTraced = false, drawing = false, solved = false, lastPointer = null, activePointer = null, livePoint = null;
-  const same = (a,b) => a[0] === b[0] && a[1] === b[1];
-  const center = ([c,r]) => [ox + (c + .5) * CS, oy + (r + .5) * CS];
-  const px=x=>ox+x*CS, py=y=>oy+y*CS;
-  // Smooth original heart silhouette independent of the orthogonal internal
-  // corridors. The gate openings correspond exactly to the start/goal cells.
-  const outline=new Path2D();
-  const hx=x=>px(x*M.c/13),hy=y=>py(y*M.r/11.85);
-  outline.moveTo(hx(6.5),hy(2));
-  outline.bezierCurveTo(hx(4.5),hy(-.95),hx(.1),hy(-.65),hx(.13),hy(3.35));
-  outline.bezierCurveTo(hx(-.15),hy(6),hx(2.7),hy(8.95),hx(6.5),hy(11.65));
-  outline.bezierCurveTo(hx(10.3),hy(8.95),hx(13.15),hy(6),hx(12.87),hy(3.35));
-  outline.bezierCurveTo(hx(12.9),hy(-.65),hx(8.5),hy(-.95),hx(6.5),hy(2));
-  outline.closePath();
-  const startGate=[px(M.entry[0]),py(M.entry[1])],finishGate=[px(M.exit[0]),py(M.exit[1])];
-  const finishY=finishGate[1],finishX=finishGate[0];
+  // Labirin bentuk hati: tiap dinding adalah deretan titik [x,y] pada kanvas 1010x804.
+  const WALLS = [[[258,341],[341,341],[341,292],[469,292],[469,231]],[[527,292],[527,344]],[[401,398],[401,344],[604,344],[604,451]],[[604,393],[716,393],[716,336]],[[244,390],[343,390],[343,448],[460,448],[460,398],[549,398],[549,500],[666,500],[666,448],[820,448],[820,501],[932,501],[932,344],[824,344]],[[932,448],[1026,448]],[[866,231],[866,292],[771,292],[771,393],[877,393],[877,450]],[[923,292],[1018,292]],[[991,292],[991,395],[1072,395]],[[290,449],[290,501],[445,501],[445,604]],[[263,554],[390,554]],[[500,450],[500,552],[668,552]],[[590,552],[590,653],[775,653],[775,556],[770,501],[722,501],[722,601],[638,601]],[[775,556],[932,556],[932,628],[1002,628]],[[985,576],[985,501],[1070,501]],[[348,674],[348,604],[536,604],[536,701],[611,701],[611,776],[669,776],[669,702],[827,702],[827,657]],[[827,608],[878,608],[878,676],[961,676]],[[402,657],[487,657],[487,750],[555,750],[555,825],[668,825],[668,872]],[[437,709],[437,759]],[[726,826],[726,753],[884,753]],[[780,797],[780,837]],[[258,341],[262,333],[267,325],[272,317],[278,310],[284,303],[290,296],[297,289],[304,283],[312,277],[320,271],[328,265],[336,260],[345,255],[353,251],[363,247],[372,243],[381,240],[391,237],[400,235],[410,233],[420,231],[430,230],[440,229],[450,229],[450,229],[461,229],[471,230],[481,231],[492,233],[502,235],[512,237],[521,240],[531,243],[540,247],[550,251],[559,255],[568,260],[576,265],[585,271],[593,276],[601,282],[609,289],[617,295],[624,302],[631,309],[638,317],[645,324],[651,332],[657,340],[657,340],[663,332],[670,324],[676,317],[683,309],[690,302],[698,295],[705,289],[713,282],[722,276],[730,271],[738,265],[747,260],[756,255],[765,251],[775,247],[784,243],[794,240],[804,237],[814,235],[824,233],[834,231],[845,230],[855,229],[866,229],[866,229],[881,230],[896,231],[911,234],[925,237],[938,241],[951,247],[964,253],[976,259],[987,267],[998,275],[1008,284],[1018,294],[1027,304],[1035,315],[1043,326],[1050,338],[1056,350],[1061,363],[1066,376],[1070,389],[1073,403],[1075,417],[1077,431],[1077,445],[1077,445],[1076,464],[1074,483],[1071,501],[1066,519],[1060,537],[1053,555],[1044,573],[1034,590],[1023,608],[1010,625],[996,643],[980,661],[963,680],[945,698],[925,717],[904,736],[881,756],[857,777],[831,798],[804,820],[776,842],[746,866],[715,890],[682,915]],[[244,378],[243,381],[242,383],[242,386],[241,389],[240,392],[239,394],[239,397],[238,400],[238,402],[237,405],[237,408],[236,410],[236,413],[236,416],[235,419],[235,421],[235,424],[235,427],[234,430],[234,433],[234,436],[234,439],[234,442],[234,445],[234,445],[235,464],[237,483],[241,502],[247,521],[254,539],[262,558],[272,576],[284,595],[296,613],[310,632],[326,650],[343,669],[361,688],[380,707],[400,727],[422,747],[445,767],[469,787],[494,808],[520,829],[547,851],[576,873],[605,896],[635,919]]];
+  mcv.width=1010;mcv.height=804;
+  mcv.style.setProperty('aspect-ratio','1010/804','important');
+  const ctx = mcv.getContext('2d');
+  const OX=152, OY=189, START=[270,364], R=8;
+  const SEGS=[];
+  WALLS.forEach(l=>{for(let i=1;i<l.length;i++)SEGS.push([l[i-1],l[i]]);});
+  SEGS.push([[244,378],[258,341]]); // pintu START, supaya tidak bisa keluar hati
+  let path=[START], hasTraced=false, drawing=false, solved=false, frame=0, closeTimer=0;
   const mazeOk = $('mazeOk'), mazeModal = $('mazeModal'), mazeReset = $('mazeReset');
-  const onPath = () => path[path.length - 1];
-  function heart(x,y,s,col) {
-    ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.fillStyle=col; ctx.beginPath();
+  const onPath = () => path[path.length-1];
+  const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const blockedAt=p=>SEGS.some(([a,b])=>{
+    const dx=b[0]-a[0],dy=b[1]-a[1];
+    const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+    return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)<R;
+  });
+  function heart(x,y,s,col){
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle=col;ctx.beginPath();
     ctx.moveTo(0,6);ctx.bezierCurveTo(-12,-2,-8,-12,0,-6);ctx.bezierCurveTo(8,-12,12,-2,0,6);ctx.fill();ctx.restore();
   }
-  function render() {
-    ctx.clearRect(0,0,mcv.width,mcv.height);
-    ctx.fillStyle='#fff8e9';ctx.fillRect(0,0,mcv.width,mcv.height);
-    const grad=ctx.createLinearGradient(0,oy,0,finishY);
-    grad.addColorStop(0,'#fce5df');grad.addColorStop(.55,'#fff0df');grad.addColorStop(1,'#f5d3c6');
-    ctx.fillStyle=grad;ctx.fill(outline);
-    ctx.save();ctx.clip(outline);
-    // Thin walls are clipped against a curved heart, rather than drawing
-    // stepped grid-cell borders. Extend boundary wall ends into the outline.
+  function line(pts,color,width){
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();
+  }
+  // Rapikan jejak jari menjadi garis lurus di tengah jalur (hanya tampilan).
+  const G=7, COLS=Math.ceil(1010/G), ROWS=Math.ceil(804/G);
+  const CLEAR=new Float32Array(COLS*ROWS);
+  for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++){
+    const x=OX+i*G, y=OY+j*G; let m=27;
+    for(const [a,b] of SEGS){
+      const dx=b[0]-a[0],dy=b[1]-a[1];
+      const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+      m=Math.min(m,Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy));
+    }
+    CLEAR[j*COLS+i]=m;
+  }
+  function straight(){
+    const near=new Uint8Array(COLS*ROWS);
+    path.forEach(([x,y])=>{
+      const ci=Math.round((x-OX)/G), cj=Math.round((y-OY)/G);
+      for(let j=cj-5;j<=cj+5;j++)for(let i=ci-5;i<=ci+5;i++)
+        if(i>=0&&j>=0&&i<COLS&&j<ROWS&&CLEAR[j*COLS+i]>=7)near[j*COLS+i]=1;
+    });
+    const nearest=p=>{
+      let best=-1,d=1e9;
+      for(let k=0;k<near.length;k++)if(near[k]){
+        const e=gap(p,[OX+(k%COLS)*G,OY+Math.floor(k/COLS)*G]);
+        if(e<d){d=e;best=k;}
+      }
+      return best;
+    };
+    const from=nearest(START), to=nearest(onPath());
+    const cost=new Float64Array(near.length*4).fill(Infinity), prev=new Int32Array(near.length*4).fill(-1);
+    const heap=[];
+    const push=(c,v)=>{
+      let i=heap.push([c,v])-1;
+      while(i){const q=(i-1)>>1;if(heap[q][0]<=c)break;heap[i]=heap[q];i=q;}
+      heap[i]=[c,v];
+    };
+    const pop=()=>{
+      const top=heap[0], last=heap.pop();
+      if(heap.length){
+        let i=0;
+        for(;;){
+          let k=2*i+1;if(k>=heap.length)break;
+          if(k+1<heap.length&&heap[k+1][0]<heap[k][0])k++;
+          if(heap[k][0]>=last[0])break;
+          heap[i]=heap[k];i=k;
+        }
+        heap[i]=last;
+      }
+      return top;
+    };
+    for(let d=0;d<4;d++){cost[from*4+d]=0;push(0,from*4+d);}
+    let end=-1;
+    while(heap.length){
+      const [c,v]=pop(), k=v>>2, d=v&3;
+      if(c>cost[v])continue;
+      if(k===to){end=v;break;}
+      [1,COLS,-1,-COLS].forEach((step,nd)=>{
+        const n=k+step;if(!near[n])return;
+        const nc=c+1+(27-CLEAR[n])*.5+(nd===d?0:8), u=n*4+nd;
+        if(nc<cost[u]){cost[u]=nc;prev[u]=v;push(nc,u);}
+      });
+    }
+    if(end<0)return path;
+    const pts=[];
+    for(let v=end;v>=0;v=prev[v]){
+      const k=v>>2, q=[OX+(k%COLS)*G,OY+Math.floor(k/COLS)*G], n=pts.length;
+      // titik yang sejajar digabung jadi satu garis lurus
+      if(n>1&&((pts[n-2][0]===q[0]&&pts[n-1][0]===q[0])||(pts[n-2][1]===q[1]&&pts[n-1][1]===q[1])))pts[n-1]=q;
+      else pts.push(q);
+    }
+    return pts.reverse();
+  }
+  function render(){
+    ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#fff8e9';ctx.fillRect(0,0,mcv.width,mcv.height);
+    ctx.translate(-OX,-OY);
     if(hasTraced){
-      ctx.strokeStyle='#a4132a';ctx.lineWidth=CS*.3;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
-      ctx.moveTo(...startGate);ctx.lineTo(...center(M.s));
-      path.slice(1).forEach(q=>ctx.lineTo(...center(q)));
-      if(drawing&&livePoint){const [x,y]=center(onPath());ctx.lineTo(Math.max(x-CS*.28,Math.min(x+CS*.28,livePoint[0])),Math.max(y-CS*.28,Math.min(y+CS*.28,livePoint[1])));}
-      if(solved)ctx.lineTo(...finishGate);
-      ctx.stroke();
+      const clean=straight();
+      line(clean,'#d9808c',12);
+      ctx.fillStyle='#7e1021';ctx.beginPath();ctx.arc(...clean[clean.length-1],10,0,Math.PI*2);ctx.fill();
     }
-    ctx.strokeStyle='#6b2631';ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
-    for(let r=0;r<M.r;r++)for(let c=0;c<M.c;c++){
-      const w=W(c,r);if(w<0)continue;
-      // Adjacent cell walls from the original topology. Extend only an
-      // edge-facing end; the heart mask trims the extension smoothly.
-      if((w&8)&&W(c-1,r)>=0){
-        const up=(W(c-1,r-1)<0||W(c,r-1)<0)&&!(c===M.s[0]&&r===M.s[1]+1);
-        const dn=W(c-1,r+1)<0||W(c,r+1)<0;
-        ctx.moveTo(px(c),py(r-(up?.85:0)));ctx.lineTo(px(c),py(r+1+(dn?.85:0)));
-      }
-      if((w&1)&&W(c,r-1)>=0){
-        const lt=W(c-1,r-1)<0||W(c-1,r)<0;
-        const rt=W(c+1,r-1)<0||W(c+1,r)<0;
-        ctx.moveTo(px(c-(lt?.85:0)),py(r));ctx.lineTo(px(c+1+(rt?.85:0)),py(r));
-      }
-    }
-    ctx.stroke();ctx.restore();
-    // Outline with two real openings (no stepped edge or phantom walls).
-    ctx.save();ctx.beginPath();ctx.rect(0,0,mcv.width,mcv.height);
-    ctx.rect(startGate[0]-CS*.45,startGate[1]-CS*.38,CS*.9,CS*.76);
-    ctx.rect(finishX-CS*.43,finishY-CS*.52,CS*.86,CS);
-    ctx.clip('evenodd');ctx.strokeStyle='#6b2631';ctx.lineWidth=3;ctx.lineJoin='round';ctx.stroke(outline);ctx.restore();
-    const arrow=(x,y,u,v)=>{const angle=Math.atan2(v-y,u-x);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.lineTo(u-7*Math.cos(angle-.55),v-7*Math.sin(angle-.55));ctx.moveTo(u,v);ctx.lineTo(u-7*Math.cos(angle+.55),v-7*Math.sin(angle+.55));ctx.stroke();};
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 15px Nunito, sans-serif';ctx.fillStyle='#6b0b0e';
-    ctx.fillText('START',startGate[0]-23,startGate[1]-20);
-    ctx.strokeStyle='#9d2333';ctx.lineWidth=2;arrow(startGate[0]-19,startGate[1]-10,startGate[0]-4,startGate[1]-2);
-    ctx.fillText('FINISH',finishX,finishY+22);heart(finishX+42,finishY+22,.9,'#ad4752');
-    heart(ox+CS*1.4,finishY-CS*2.6,.65,'#d1a26c');heart(ox+(M.c-1.4)*CS,finishY-CS*3.4,.8,'#cb8690');
-    if(hasTraced){const [ex,ey]=center(onPath());ctx.fillStyle='#7e1021';ctx.beginPath();ctx.arc(ex,ey,CS*.15,0,Math.PI*2);ctx.fill();}
+    WALLS.forEach(l=>line(l,'#84202f',7));
+    ctx.fillStyle='#84202f';ctx.font='bold 26px Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('START',204,317);ctx.fillText('FINISH',640,956);
+    line([[215,338],[244,355],[230,356]],'#84202f',5);line([[244,355],[238,342]],'#84202f',5);
+    heart(708,956,1.3,'#9d2333');
+    [[260,245],[1088,263],[242,759],[1078,828]].forEach(([x,y])=>heart(x,y,2.4,'#ecb3a8'));
   }
-  const local = e => {
+  const local=e=>{
     const r=mcv.getBoundingClientRect();
-    return [(e.clientX-r.left)*mcv.width/r.width,(e.clientY-r.top)*mcv.height/r.height];
+    return [OX+(e.clientX-r.left)*mcv.width/r.width, OY+(e.clientY-r.top)*mcv.height/r.height];
   };
-  const cellAt=([x,y])=>[Math.floor((x-ox)/CS),Math.floor((y-oy)/CS)];
-  function passage(a,b) {
-    const dc=b[0]-a[0],dr=b[1]-a[1],w=W(...a),v=W(...b);
-    if(w<0||v<0||Math.abs(dc)+Math.abs(dr)!==1)return false;
-    if(dr===-1)return !(w&1)&&!(v&4);
-    if(dc===1)return !(w&2)&&!(v&8);
-    if(dr===1)return !(w&4)&&!(v&1);
-    return !(w&8)&&!(v&2);
-  }
-  function step(t) {
-    const last=onPath();
-    if(same(last,t))return true;
-    if(!passage(last,t))return false;
-    if(path.length>1&&same(path[path.length-2],t)){path.pop();return true;}
-    if(path.some(q=>same(q,t)))return false;
-    path.push(t);return true;
-  }
-  let blocked=false,frame=0,closeTimer=0;
-  function stop() {
-    drawing=false;activePointer=null;lastPointer=null;livePoint=null;blocked=false;
-  }
-  function drawSoon(){
-    if(!frame)frame=requestAnimationFrame(()=>{frame=0;render();});
-  }
-  function check() {
-    if(solved||!same(onPath(),M.g))return;
+  function drawSoon(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;render();});}
+  function stop(){drawing=false;}
+  function check(){
+    const [x,y]=onPath();
+    if(solved||y<900||Math.abs(x-658)>30)return;
     solved=true;stop();render();
     mazeOk.textContent='You made it ♡';
     const mp=ws.closest('.page');done.add(pages.indexOf(mp));mp.querySelector('.nxt')?.classList.add('on');
@@ -1077,55 +1094,47 @@ if (mcv) {
     clearTimeout(closeTimer);
     closeTimer=setTimeout(()=>{mazeModal.classList.remove('open');$('mazeCelebrate').classList.remove('show');},2000);
   }
-  // Sample the actual gesture, allowing users to recover naturally from
-  // an accidental wall touch by continuing into any open adjacent corridor.
-  function trace(a,b){
-    if(!a||!b||!b.every(Number.isFinite))return;
-    const dist=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    const n=Math.max(1,Math.ceil(dist/(CS*.12)));
-    for(let k=1;k<=n;k++){
-      const pt=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],t=cellAt(pt),last=onPath();
-      if(W(...t)<0)continue;
-      if(same(last,t)){if(dist>1.5)hasTraced=true;livePoint=pt;continue;}
-      if(step(t)){hasTraced=true;livePoint=pt;check();if(solved)return;continue;}
-      if(Math.abs(t[0]-last[0])===1&&Math.abs(t[1]-last[1])===1){
-        const mid=[[t[0],last[1]],[last[0],t[1]]].find(q=>passage(last,q)&&passage(q,t));
-        if(mid&&step(mid)&&step(t)){hasTraced=true;livePoint=pt;check();if(solved)return;continue;}
-      }
-      livePoint=center(last);
+  // Ikuti gerakan sedikit demi sedikit, berhenti tepat sebelum dinding.
+  function trace(to){
+    if(!to.every(Number.isFinite))return;
+    const n=Math.ceil(gap(onPath(),to)/4)*2;
+    for(let k=0;k<n&&!solved;k++){
+      const h=onPath(), dx=to[0]-h[0], dy=to[1]-h[1], d=Math.hypot(dx,dy);
+      if(d<1)break;
+      const m=Math.min(4,d), q=[h[0]+dx/d*m, h[1]+dy/d*m];
+      // kalau menyenggol dinding, geser menyusuri dinding itu
+      const slide=[q,[q[0],h[1]],[h[0],q[1]]].find(c=>gap(c,h)>.8&&!blockedAt(c));
+      if(!slide)break;
+      const p=slide;
+      const back=path.findIndex((q,i)=>i<path.length-4&&gap(q,p)<6);
+      if(back>=0)path.length=back+1;
+      path.push(p);hasTraced=true;check();
     }
   }
   const cancelMazeDrag=bindBoardDrag(mcv,{
     start(e){
       if(solved||drawing||!mazeModal.classList.contains('open'))return false;
-      const pt=local(e),t=cellAt(pt);
-      const oldIndex=path.findIndex(q=>same(q,t));
-      if(oldIndex>=0)path.splice(oldIndex+1);
-      const end=center(onPath());
-      const atEntrance=path.length===1&&Math.hypot(pt[0]-startGate[0],pt[1]-startGate[1])<CS*.85;
-      if(!same(t,onPath())&&!atEntrance&&Math.hypot(pt[0]-end[0],pt[1]-end[1])>CS*.65)return false;
-      drawing=true;activePointer=e.pointerId;blocked=false;
-      lastPointer=same(t,onPath())||atEntrance?pt:end;livePoint=end;drawSoon();return true;
+      const p=local(e);
+      let i=path.length-1;
+      while(i>=0&&gap(path[i],p)>28)i--;
+      if(i<0)return false;
+      path.length=i+1;drawing=true;trace(p);drawSoon();return true;
     },
     move(e){
       if(!drawing||solved)return;
       if(!mazeModal.classList.contains('open')){stop();return;}
-      const pt=local(e);trace(lastPointer,pt);if(!solved)lastPointer=pt;
-      drawSoon();
+      trace(local(e));drawSoon();
     },
-    end(e){
-      if(!drawing)return;
-      if(!solved)trace(lastPointer,local(e));stop();drawSoon();
-    },
+    end(){stop();drawSoon();},
     cancel(){stop();drawSoon();}
   });
   mcv.addEventListener('keydown',e=>{
     const moves={ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1],ArrowLeft:[-1,0]};
     const d=moves[e.key];if(!d||solved||!mazeModal.classList.contains('open'))return;
-    e.preventDefault();stop();const last=onPath();if(step([last[0]+d[0],last[1]+d[1]]))hasTraced=true;render();check();
+    e.preventDefault();stop();const [x,y]=onPath();trace([x+d[0]*12,y+d[1]*12]);render();
   });
   mazeReset.addEventListener('click',()=>{
-    clearTimeout(closeTimer);cancelMazeDrag();path=[M.s.slice()];hasTraced=false;solved=false;
+    clearTimeout(closeTimer);cancelMazeDrag();path=[START];hasTraced=false;solved=false;
     $('mazeCelebrate').classList.remove('show');mazeOk.textContent='';render();mcv.focus({preventScroll:true});
   });
   $('mazeBtn').addEventListener('click',()=>{
