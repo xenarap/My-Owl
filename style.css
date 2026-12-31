@@ -4140,3 +4140,5 @@ body:has(#p-lyrics.on) :is(.bg,.bg-botanical,.stars,.hill){filter:blur(2.2px)}
 }
 
 #p-things .things .tlove { top: -5px; }
+
+.v14-gate-bow { top: 15px; }
